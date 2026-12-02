@@ -2153,6 +2153,8 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
         sys::on_wake(move || {
             let _ = weak.upgrade_in_event_loop(|ui| reveal(&ui));
         });
+        #[cfg(target_os = "macos")]
+        crate::mac_playback_control::start(player.clone());
         #[cfg(target_os = "linux")]
         install_mpris(&ui, &player);
     }
