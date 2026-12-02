@@ -18,6 +18,8 @@ mod i18n;
 mod images;
 mod landing;
 #[cfg(target_os = "macos")]
+mod mac_playback_control;
+#[cfg(target_os = "macos")]
 mod mac_media;
 #[cfg(target_os = "macos")]
 mod mac_music_agent;
