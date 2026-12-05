@@ -1230,10 +1230,12 @@ fn quit() {
     let _ = slint::quit_event_loop();
 }
 
+type NormalWindowPlacement = (Option<slint::PhysicalPosition>, Option<slint::PhysicalSize>, bool);
+
 /// Обычное окно перед мини-плеером, место плашки и последний размер неразвёрнутого окна.
 #[derive(Default)]
 struct Places {
-    normal: Cell<Option<(Option<slint::PhysicalPosition>, Option<slint::PhysicalSize>, bool)>>,
+    normal: Cell<Option<NormalWindowPlacement>>,
     mini: Cell<Option<slint::PhysicalPosition>>,
     #[cfg(target_os = "macos")]
     mini_placement: Cell<Option<crate::config::MiniPlacement>>,
