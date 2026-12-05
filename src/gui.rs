@@ -1468,68 +1468,6 @@ fn retry_assets(ui: &AppWindow) {
     });
 }
 
-thread_local! {
-    /// Найденный новый релиз — для кнопки «Обновить».
-    static UPDATE: RefCell<Option<crate::update::Release>> = const { RefCell::new(None) };
-}
-
-/// Проверка обновлений в фоне (первая — через 10 с после запуска) и кнопка «Обновить» в тосте.
-fn start_updates(ui: &AppWindow) {
-    let weak = ui.as_weak();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(10));
-        loop {
-            if !crate::update::ENABLED.load(Ordering::Relaxed) {
-                std::thread::sleep(Duration::from_secs(60));
-                continue;
-            }
-            match crate::update::check() {
-                Ok(Some(r)) => {
-                    let weak = weak.clone();
-                    let _ = slint::invoke_from_event_loop(move || {
-                        if let Some(ui) = weak.upgrade() {
-                            ui.global::<App>().set_update_version(r.version.clone().into());
-                            UPDATE.with(|u| *u.borrow_mut() = Some(r));
-                        }
-                    });
-                }
-                Ok(None) => {}
-                Err(e) => log(format!("обновления: {e}")),
-            }
-            std::thread::sleep(crate::update::POLL);
-        }
-    });
-    ui.global::<App>().on_update_changes(|| {
-        if let Some(r) = UPDATE.with(|u| u.borrow().clone()) {
-            sys::open_url(&crate::update::changes_url(&r.version));
-        }
-    });
-    ui.global::<App>().on_update_install(|| {
-        let Some(r) = UPDATE.with(|u| u.borrow().clone()) else { return };
-        // В релизе нет exe — обновить можно только руками, ведём на страницу.
-        if r.exe.is_none() {
-            sys::open_url(&r.page);
-            return;
-        }
-        with_ctx(|c| c.ui().global::<App>().set_update_busy(true));
-        std::thread::spawn(move || {
-            let res = crate::update::install(&r).and_then(|exe| crate::update::relaunch(&exe));
-            let _ = slint::invoke_from_event_loop(move || match res {
-                // Новая версия ждёт, пока мы закроемся.
-                Ok(()) => quit(),
-                Err(e) => {
-                    log(format!("обновление: {e}"));
-                    with_ctx(|c| {
-                        c.ui().global::<App>().set_update_busy(false);
-                        c.toast(format!("Не удалось обновить: {e}"));
-                    });
-                    sys::open_url(&r.page);
-                }
-            });
-        });
-    });
-}
-
 /// Иконки меню профиля: из кэша сразу, иначе скачиваются в фоне и подставляются, когда готовы.
 fn load_id_icons(ui: &AppWindow) {
     fn apply(ui: &AppWindow, svgs: &crate::yandex_id::Svgs) {
@@ -1709,8 +1647,6 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
         None => retry_assets(&ui),
     }
     load_id_icons(&ui);
-    crate::update::ENABLED.store(cfg.check_updates, Ordering::Relaxed);
-    start_updates(&ui);
 
     crate::api::ALLOW_EXPLICIT.store(cfg.allow_explicit, Ordering::Relaxed);
     let player = Player::spawn(notifier());
@@ -1743,7 +1679,6 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     );
     app.set_discord_on(cfg.discord_enabled);
     app.set_autostart(sys::autostart_enabled());
-    app.set_check_updates(cfg.check_updates);
     app.set_allow_explicit(cfg.allow_explicit);
     app.set_linux(cfg!(target_os = "linux"));
     app.set_macos(cfg!(target_os = "macos"));
@@ -2355,7 +2290,7 @@ fn install_tray(ui: &AppWindow, player: &Player) {
                 Event::PlayPause => ui.global::<App>().invoke_play_pause(),
                 Event::Prev => p.send(Cmd::Prev),
                 Event::Next => p.send(Cmd::Next),
-                Event::Updates => sys::open_url(concat!(env!("CARGO_PKG_REPOSITORY"), "/releases")),
+                Event::Updates => sys::open_url("https://github.com/64mb/yandex-music/releases"),
                 Event::Terms => sys::open_url("https://yandex.ru/legal/music_mobile_agreement/"),
                 Event::Recommendations => sys::open_url("https://music.yandex.ru/legal/recommendations/ru/#music"),
                 Event::Support => sys::open_url(SUPPORT_CHAT),
@@ -3101,18 +3036,6 @@ impl Ctx {
                     self.toast(format!("Не удалось изменить фоновый запуск: {error}"));
                 }
                 refresh_apple_music_agent(&app);
-            }
-            "check-updates" => {
-                let on = !app.get_check_updates();
-                app.set_check_updates(on);
-                crate::update::ENABLED.store(on, Ordering::Relaxed);
-                if !on {
-                    app.set_update_version(SharedString::new());
-                    UPDATE.with(|u| *u.borrow_mut() = None);
-                }
-                let mut st = self.st.borrow_mut();
-                st.cfg.check_updates = on;
-                st.cfg.save();
             }
             "logout" => self.logout(),
             _ => {}

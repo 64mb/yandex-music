@@ -164,15 +164,6 @@ export global App {
     in property <string> toast;
     in property <image> toast-cover;
     in property <bool> toast-has-cover;
-    // Новая версия на GitHub (src/update.rs): пусто — обновлений нет.
-    in property <string> update-version;
-    // Установщик скачивается.
-    in property <bool> update-busy;
-    callback update-install();
-    // «Что изменилось»: сравнение запущенной и новой версии на GitHub.
-    callback update-changes();
-    // «Проверять обновления» в настройках.
-    in property <bool> check-updates: true;
     // «Треки 18+» в меню профиля.
     in property <bool> allow-explicit: true;
     // Подсказка у значка «!»: текст дисклеймера рядом с курсором.

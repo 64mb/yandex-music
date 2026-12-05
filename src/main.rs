@@ -40,7 +40,6 @@ mod sys;
 mod tags;
 #[cfg(windows)]
 mod tray;
-mod update;
 mod yandex_id;
 
 fn main() -> Result<(), slint::PlatformError> {
@@ -61,17 +60,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
     #[cfg(target_os = "linux")]
     sys::audio_identity();
-    // После обновления старая версия ещё закрывается: ждём её до 15 секунд.
-    let after_update = std::env::args().any(|a| a == update::AFTER_UPDATE);
-    let mut claimed = sys::claim_instance();
-    for _ in 0..60 {
-        if claimed || !after_update {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(250));
-        claimed = sys::claim_instance();
-    }
-    if !claimed {
+    if !sys::claim_instance() {
         // Второй запуск просто показывает уже открытое окно.
         sys::wake_existing();
         return Ok(());
@@ -83,7 +72,6 @@ fn main() -> Result<(), slint::PlatformError> {
     // По app_id (Wayland) и WM_CLASS (X11) окружение находит .desktop и значок.
     #[cfg(target_os = "linux")]
     slint::set_xdg_app_id("yamusic-rs")?;
-    update::cleanup();
     sys::refresh_autostart();
     // Без трея на Linux спрятанное окно было бы не вернуть.
     let start_hidden = cfg!(windows) && std::env::args().any(|a| a == "--tray");

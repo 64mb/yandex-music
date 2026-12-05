@@ -67,7 +67,6 @@
   с «Свернуть».
 - Медиаклавиши клавиатуры работают, даже когда окно свёрнуто.
 - Статус «Слушает …» в Discord и переключатель «Меньше ИИ» для рекомендаций.
-- Обновление из приложения: когда выходит новая версия, сверху появляется кнопка «Обновить».
 - Режим «Лёгкий» без анимаций для слабых компьютеров.
 
 ## Замеры
@@ -105,10 +104,7 @@
 > SHA-256 файла есть на странице релиза. Exe собирается на GitHub Actions прямо из исходников,
 > лог сборки открыт. Можно собрать и самим ([как это сделать](#сборка)).
 
-**Обновление.** Приложение раз в полчаса проверяет релизы на GitHub. Кнопка «Обновить» скачивает
-новый `yamusic-rs.exe`, сверяет его SHA-256 с релизом, заменяет старый файл и перезапускается.
-Если папка закрыта для записи (например, `Program Files`), кнопка откроет страницу релиза,
-и файл можно заменить вручную.
+**Обновление.** Скачайте новую версию со [страницы релизов форка](https://github.com/64mb/yandex-music/releases). Замените старый exe скачанным файлом.
 
 **Удаление.**
 1. Выключите в настройках «Запускать вместе с Windows», если включали.
@@ -136,8 +132,7 @@ AppImage монтирует себя через FUSE. Если пишет `Canno
 
 Приложение появится в меню как «Яндекс Музыка RS». Вход такой же, по коду на ya.ru/device.
 
-**Обновление.** Приложение сообщает о новой версии, кнопка «Обновить» открывает страницу релиза.
-Пакет ставится поверх старого той же командой, AppImage заменяется новым файлом.
+**Обновление.** Скачайте новую версию со [страницы релизов форка](https://github.com/64mb/yandex-music/releases). Установите новый пакет поверх старого или замените файл AppImage.
 
 **Удаление.** `sudo apt remove yamusic-rs`, `sudo dnf remove yamusic-rs` или удалить AppImage. Настройки
 и вход лежат в `~/.config/yamusic-rs`, кэш в `~/.cache/yamusic-rs`, токен в связке ключей под
@@ -156,8 +151,7 @@ AppImage монтирует себя через FUSE. Если пишет `Canno
 APK весит около 11 МБ. Играет в фоне, управляется из шторки и с экрана блокировки, скачанные
 треки кладёт в `Музыка/Яндекс Музыка`.
 
-**Обновление.** В профиле появится «Доступна версия …». Кнопка скачает новый APK, его нужно
-открыть и установить поверх, вход и настройки сохранятся.
+**Обновление.** Скачайте новую версию со [страницы релизов форка](https://github.com/64mb/yandex-music/releases). Установите новый APK поверх старого с той же подписью.
 
 ## Какие системы поддерживаются
 
@@ -198,9 +192,7 @@ APK весит около 11 МБ. Играет в фоне, управляет�
 в голом оконном менеджере, токен хранится в этом файле, который может читать только ваш пользователь.
 
 Токен отправляется только по https и только на домены `yandex.ru` и `yandex.net`. Проверка
-встроена в код (`src/client.rs`). Кроме Яндекса приложение ходит только к `api.github.com`,
-чтобы проверить обновления, и к Discord на этом же компьютере (локальный канал), если включён
-статус. Аналитики и телеметрии нет. Проверку обновлений можно выключить в настройках.
+встроена в код (`src/client.rs`). Если включён статус Discord, приложение подключается к Discord на этом же компьютере по локальному каналу. Аналитики и телеметрии нет.
 
 Если вы больше не доверяете приложению или потеряли компьютер, токен можно отозвать: на
 [id.yandex.ru](https://id.yandex.ru/security) в разделе «Безопасность» откройте «Входы и устройства»
@@ -306,7 +298,6 @@ API Яндекса неофициальный и может меняться б�
 Если ошибка касается безопасности, **не открывайте публичный issue**. Это, например:
 
 - токен уходит куда-то кроме `yandex.ru` и `yandex.net` или попадает в лог;
-- обновлялка ставит файл, который не совпадает с релизом;
 - другая программа или другой пользователь компьютера может прочитать токен.
 
 Напишите через [Security → Report a vulnerability](https://github.com/SpolzerMod/yamusic-rs/security/advisories/new).
@@ -437,9 +428,7 @@ git push origin v1.1.0
 
 Сборка прогоняет clippy и тесты на Windows и на Linux, собирает `yamusic-rs.exe`, `.deb`, `.rpm`
 и AppImage, а когда обе сборки готовы, создаёт релиз со всеми файлами. На каждый push и pull
-request всё это тоже собирается, файлы можно скачать из артефактов сборки. Встроенная обновлялка
-ищет в релизе файл с именем ровно `yamusic-rs.exe` и сверяет его с `digest`, который GitHub
-считает при загрузке.
+request всё это тоже собирается, файлы можно скачать из артефактов сборки.
 
 ## Лицензия
 
@@ -462,7 +451,7 @@ uses about 65 MB in one process.
 
 - **Windows:** download `yamusic-rs.exe` from the [latest release](https://github.com/SpolzerMod/yamusic-rs/releases/latest)
   and run it; there is no installer. Sign in with the code shown at [ya.ru/device](https://ya.ru/device).
-  The app updates itself from GitHub releases.
+  Download new versions manually from the [fork releases](https://github.com/64mb/yandex-music/releases).
 - **Linux (beta):** the release has a `.deb` (Debian, Ubuntu, Mint), an `.rpm` (Fedora, openSUSE)
   and an AppImage for everything else; a [`PKGBUILD`](packaging/aur/PKGBUILD) is available for Arch.
   Needs glibc 2.35 or newer. Sound goes through PipeWire, PulseAudio or ALSA, media keys and
@@ -475,8 +464,8 @@ uses about 65 MB in one process.
 - **macOS:** download the DMG from the [fork releases](https://github.com/64mb/yandex-music/releases).
   On macOS 13 and later, a settings switch enables a bundled background agent that opens Yandex Music when Apple Music launches.
 - **Privacy:** the token is encrypted with Windows DPAPI or kept in the Linux keyring (Secret Service)
-  and only sent over HTTPS to `yandex.ru` / `yandex.net`. Besides Yandex, the app only talks to
-  `api.github.com` (update checks) and the local Discord client (optional status). There is no telemetry.
+  and only sent over HTTPS to `yandex.ru` / `yandex.net`. For optional status, the app connects to
+  the local Discord client. There is no telemetry.
 - **Build:** Rust 1.92+, then `cargo build --release`. On Windows you need MSVC Build Tools with the
   Windows SDK, on Linux a C toolchain and the `-dev` packages listed in the Russian section above.
 - **Bugs:** open an [issue](https://github.com/SpolzerMod/yamusic-rs/issues/new/choose) with the app
