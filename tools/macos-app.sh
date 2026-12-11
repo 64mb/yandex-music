@@ -14,11 +14,7 @@ mkdir -p "$contents/MacOS" "$contents/Library/LaunchAgents" "$contents/Resources
 install -m 755 "$1" "$contents/MacOS/yamusic-rs"
 install -m 644 "$root/packaging/macos/"*.apple-music.plist "$contents/Library/LaunchAgents/"
 install -m 644 "$root/LICENSE" "$contents/Resources/LICENSE"
-if [[ $# -eq 3 ]]; then
-    install -m 644 "$3" "$contents/Resources/AppIcon.icns"
-else
-    sips -s format icns "$root/packaging/icons/256.png" --out "$contents/Resources/AppIcon.icns" >/dev/null
-fi
+install -m 644 "${3:-$root/packaging/macos/AppIcon.icns}" "$contents/Resources/AppIcon.icns"
 install -m 644 "$root/packaging/macos/Info.plist" "$contents/Info.plist"
 plutil -insert CFBundleShortVersionString -string "$version" "$contents/Info.plist"
 plutil -insert CFBundleVersion -string "${MACOS_BUILD_NUMBER:-$version}" "$contents/Info.plist"
