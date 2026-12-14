@@ -18,5 +18,5 @@ install -m 644 "${3:-$root/packaging/macos/AppIcon.icns}" "$contents/Resources/A
 install -m 644 "$root/packaging/macos/Info.plist" "$contents/Info.plist"
 plutil -insert CFBundleShortVersionString -string "$version" "$contents/Info.plist"
 plutil -insert CFBundleVersion -string "${MACOS_BUILD_NUMBER:-$version}" "$contents/Info.plist"
-codesign --force --sign - "$app"
+codesign --force --sign "${MACOS_SIGN_IDENTITY:--}" "$app"
 codesign --verify --strict "$app"

@@ -1365,7 +1365,7 @@ fn refresh_apple_music_agent(app: &App) {
     use crate::mac_music_agent::Status;
     let status = crate::mac_music_agent::status();
     app.set_apple_music_agent_available(!matches!(status, Status::Unavailable));
-    app.set_apple_music_agent_on(matches!(status, Status::Enabled | Status::RequiresApproval));
+    app.set_apple_music_agent_on(crate::mac_music_agent::configured(&status));
     app.set_apple_music_agent_needs_approval(matches!(status, Status::RequiresApproval));
 }
 
@@ -1685,7 +1685,12 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_linux(cfg!(target_os = "linux"));
     app.set_macos(cfg!(target_os = "macos"));
     #[cfg(target_os = "macos")]
-    refresh_apple_music_agent(&app);
+    {
+        if let Err(error) = crate::mac_music_agent::reconcile() {
+            crate::config::log(format!("media: Apple Music agent: {error}"));
+        }
+        refresh_apple_music_agent(&app);
+    }
     app.set_translations(crate::i18n::available());
     app.set_download_dir(music_dir(&cfg).display().to_string().into());
     app.set_download_flac(cfg.download_flac);

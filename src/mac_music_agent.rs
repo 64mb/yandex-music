@@ -32,36 +32,75 @@ pub enum Status {
     Enabled,
 }
 
+mod user_agent;
+
+pub fn configured(status: &Status) -> bool {
+    matches!(status, Status::Enabled | Status::RequiresApproval) || user_agent::installed()
+}
+
 pub fn status() -> Status {
     autoreleasepool(|_| {
-        app_service().map_or(Status::Unavailable, |service| service_status(&service))
+        let Some(service) = app_service() else {
+            return Status::Unavailable;
+        };
+        if user_agent::installed() {
+            return user_agent::status();
+        }
+        service_status(&service)
+    })
+}
+
+pub fn reconcile() -> Result<(), String> {
+    autoreleasepool(|_| {
+        let Some(service) = app_service() else {
+            return Ok(());
+        };
+        if user_agent::installed() {
+            user_agent::reconcile()?;
+            if !matches!(user_agent::status(), Status::Enabled) {
+                return Ok(());
+            }
+        }
+        if matches!(service_status(&service), Status::Enabled) {
+            set_enabled(true)?;
+        }
+        Ok(())
     })
 }
 
 pub fn set_enabled(enabled: bool) -> Result<(), String> {
     autoreleasepool(|_| {
         let service = app_service().ok_or_else(unavailable_message)?;
-        match (enabled, service_status(&service)) {
-            (_, Status::Unavailable) => return Err(unavailable_message()),
-            (true, Status::Enabled | Status::RequiresApproval) | (false, Status::Disabled) => {
-                return Ok(());
-            }
-            _ => {}
+        let legacy = service_status(&service);
+        if matches!(legacy, Status::Unavailable) {
+            return Err(unavailable_message());
         }
-
-        let result: Result<(), Retained<NSError>> = unsafe {
-            if enabled {
-                msg_send![&*service, registerAndReturnError: _]
+        let existing = user_agent::installed();
+        if enabled {
+            if existing {
+                user_agent::reconcile()?;
+                if !matches!(user_agent::status(), Status::Enabled) {
+                    return Ok(());
+                }
             } else {
-                msg_send![&*service, unregisterAndReturnError: _]
+                user_agent::install()?;
             }
-        };
-        match result {
-            Err(_) if enabled && matches!(service_status(&service), Status::RequiresApproval) => {
-                Ok(())
-            }
-            result => result.map_err(|error| error.localizedDescription().to_string()),
         }
+        // keep the legacy [SMAppService] until the replacement has been bootstrapped
+        if matches!(legacy, Status::Enabled | Status::RequiresApproval) {
+            let result: Result<(), Retained<NSError>> =
+                unsafe { msg_send![&*service, unregisterAndReturnError: _] };
+            if let Err(error) = result {
+                if enabled && !existing {
+                    user_agent::remove()?;
+                }
+                return Err(error.localizedDescription().to_string());
+            }
+        }
+        if !enabled && user_agent::installed() {
+            user_agent::remove()?;
+        }
+        Ok(())
     })
 }
 
@@ -106,7 +145,7 @@ fn has_bundle_id(bundle: &NSBundle, expected: &str) -> bool {
 }
 
 pub fn run() {
-    if !matches!(status(), Status::Enabled) {
+    if !user_agent::installed() && !matches!(status(), Status::Enabled) {
         return;
     }
 
