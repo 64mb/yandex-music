@@ -8,8 +8,11 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
-/// Как app_id в main.rs и имя .desktop в пакете.
 const APP_ID: &str = "yamusic-rs";
+
+pub fn app_id() -> String {
+    std::env::var("FLATPAK_ID").unwrap_or_else(|_| APP_ID.into())
+}
 
 /// Имя и значок в микшере громкости. Звук идёт через ALSA, и без этого PulseAudio и PipeWire
 /// показывают поток как «ALSA plug-in [yamusic-rs]». PULSE_PROP_* читает модуль pulse из
@@ -17,15 +20,16 @@ const APP_ID: &str = "yamusic-rs";
 /// Вызывать первым делом в main: менять окружение, когда есть другие потоки, нельзя.
 pub fn audio_identity() {
     let name = env!("APP_NAME");
+    let app_id = app_id();
     let set = |key: &str, value: &str| {
         if std::env::var_os(key).is_none() {
             std::env::set_var(key, value);
         }
     };
     set("PULSE_PROP_application.name", name);
-    set("PULSE_PROP_application.icon_name", APP_ID);
+    set("PULSE_PROP_application.icon_name", &app_id);
     set("PULSE_PROP_media.role", "music");
-    set("PIPEWIRE_PROPS", &format!(r#"{{ application.name = "{name}" application.icon-name = {APP_ID} media.role = Music }}"#));
+    set("PIPEWIRE_PROPS", &format!(r#"{{ application.name = "{name}" application.icon-name = {app_id} media.role = Music }}"#));
 }
 
 pub fn created(w: &slint::Window) -> bool {

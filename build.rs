@@ -1,6 +1,6 @@
 /// Имя приложения для людей: заголовок окна, трей, диспетчер задач, Discord, список устройств
 /// в аккаунте Яндекса. В коде доступно как `env!("APP_NAME")`.
-const APP_NAME: &str = "Яндекс Музыка RS";
+const APP_NAME: &str = "Яндекс Музыка";
 
 fn main() {
     let app_name = match std::env::var("CARGO_CFG_TARGET_OS").as_deref() {

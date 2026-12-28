@@ -1,4 +1,4 @@
-//! Яндекс Музыка RS — неофициальный клиент Яндекс Музыки. Точка входа: один экземпляр
+//! Яндекс Музыка — неофициальный клиент Яндекс Музыки. Точка входа: один экземпляр
 //! на пользователя, выбор рендерера, запуск окна.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -71,7 +71,7 @@ fn main() -> Result<(), slint::PlatformError> {
     slint::BackendSelector::new().backend_name("winit".into()).renderer_name("skia-software".into()).select()?;
     // По app_id (Wayland) и WM_CLASS (X11) окружение находит .desktop и значок.
     #[cfg(target_os = "linux")]
-    slint::set_xdg_app_id("yamusic-rs")?;
+    slint::set_xdg_app_id(sys::app_id())?;
     sys::refresh_autostart();
     // Без трея на Linux спрятанное окно было бы не вернуть.
     let start_hidden = cfg!(windows) && std::env::args().any(|a| a == "--tray");
