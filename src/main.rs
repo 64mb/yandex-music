@@ -7,6 +7,7 @@ mod ahead;
 mod api;
 mod assets;
 mod auth;
+mod cli;
 mod client;
 mod config;
 mod discord;
@@ -43,6 +44,10 @@ mod tray;
 mod yandex_id;
 
 fn main() -> Result<(), slint::PlatformError> {
+    if cli::is_requested() {
+        cli::run();
+        return Ok(());
+    }
     #[cfg(target_os = "macos")]
     match std::env::args().nth(1).as_deref() {
         Some("--apple-music-agent") => {
